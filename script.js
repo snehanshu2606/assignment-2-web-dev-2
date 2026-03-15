@@ -1,9 +1,5 @@
-// ─── CONFIG ───────────────────────────────────────────────────────────────────
-// Using Open-Meteo (free, no API key needed) + Geocoding API
 const GEO_API     = 'https://geocoding-api.open-meteo.com/v1/search?name=';
 const WEATHER_API = 'https://api.open-meteo.com/v1/forecast';
-
-// WMO weather interpretation codes → human-readable description
 const WMO_CODES = {
   0:  'Clear sky',
   1:  'Mainly clear',
@@ -28,9 +24,6 @@ const WMO_CODES = {
   99: 'Heavy thunderstorm'
 };
 
-// ─── CONSOLE LOGGER ───────────────────────────────────────────────────────────
-// Displays coloured event-loop log entries inside the on-page console panel
-// and mirrors them to the real browser console.
 function logEvent(msg, type = 'sync') {
   const box      = document.getElementById('consoleBox');
   const p        = document.createElement('p');
@@ -49,15 +42,14 @@ function logEvent(msg, type = 'sync') {
                 `<span class="${textClass}">${msg}</span>`;
 
   box.appendChild(p);
-  box.scrollTop = box.scrollHeight;          // auto-scroll to latest entry
-  console.log(`[${labelText}] ${msg}`);      // mirror to DevTools console
+  box.scrollTop = box.scrollHeight;          
+  console.log(`[${labelText}] ${msg}`);      
 }
 
 function clearConsole() {
   document.getElementById('consoleBox').innerHTML = '';
 }
 
-// ─── LOCAL STORAGE – SEARCH HISTORY ──────────────────────────────────────────
 function getHistory() {
   return JSON.parse(localStorage.getItem('weatherHistory') || '[]');
 }
@@ -66,11 +58,11 @@ function saveToHistory(city) {
   let history = getHistory();
   city = city.trim();
 
-  // Remove existing duplicate (case-insensitive), then prepend
+  
   history = history.filter(c => c.toLowerCase() !== city.toLowerCase());
   history.unshift(city);
 
-  // Cap at 8 recent searches
+  
   if (history.length > 8) history = history.slice(0, 8);
 
   localStorage.setItem('weatherHistory', JSON.stringify(history));
@@ -86,7 +78,6 @@ function renderHistory() {
     btn.className   = 'pill';
     btn.textContent = city;
 
-    // Clicking a pill re-fetches weather for that city
     btn.onclick = () => {
       document.getElementById('cityInput').value = city;
       handleSearch();
@@ -96,7 +87,6 @@ function renderHistory() {
   });
 }
 
-// ─── WEATHER DISPLAY HELPERS ──────────────────────────────────────────────────
 function showWeather(data) {
   const output = document.getElementById('weatherOutput');
   output.innerHTML = `
@@ -114,30 +104,21 @@ function showError(msg) {
     `<span class="weather-error">${msg}</span>`;
 }
 
-// ─── FETCH WEATHER  (async / await  +  try…catch) ─────────────────────────────
-// Demonstrates:
-//   • Synchronous code running first (call stack)
-//   • async/await suspending execution and resuming after fetch resolves
-//   • Microtask queue  (Promise.resolve().then)
-//   • Macrotask queue  (setTimeout)
-//   • try…catch for error handling inside an async function
 async function fetchWeather(city) {
 
-  // These two lines run synchronously before any async work
   logEvent('Sync Start', 'sync');
   logEvent('Sync End',   'sync');
 
-  // Hand off to Web APIs — JS engine moves on while fetch is pending
   logEvent('[ASYNC] Start fetching', 'async');
 
-  // Resolved promise callback → Microtask queue (runs before Macrotasks)
+  
   Promise.resolve().then(() => logEvent('Promise.then (Microtask)', 'micro'));
 
-  // setTimeout callback → Macrotask / Task queue (runs after Microtasks)
+
   setTimeout(() => logEvent('setTimeout (Macrotask)', 'macro'), 0);
 
   try {
-    // ── Step 1: Geocode city name → latitude / longitude ──────────────────
+    
     const geoRes = await fetch(
       `${GEO_API}${encodeURIComponent(city)}&count=1&language=en&format=json`
     );
@@ -152,7 +133,7 @@ async function fetchWeather(city) {
 
     const { name, country, latitude, longitude } = geoData.results[0];
 
-    // ── Step 2: Fetch current weather using lat/lon ────────────────────────
+    
     const url =
       `${WEATHER_API}?latitude=${latitude}&longitude=${longitude}` +
       `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code` +
@@ -177,14 +158,13 @@ async function fetchWeather(city) {
     return result;
 
   } catch (err) {
-    // try…catch acts as the .catch() equivalent inside async functions
+    
     logEvent(`[ERROR] ${err.message}`, 'error');
-    throw err;   // re-throw so the caller's .catch() can also handle it
+    throw err;   
   }
 }
 
-// ─── MAIN SEARCH HANDLER ──────────────────────────────────────────────────────
-// Uses .then() / .catch() on the returned Promise to demonstrate both styles
+
 async function handleSearch() {
   const input = document.getElementById('cityInput');
   const city  = input.value.trim();
@@ -197,7 +177,6 @@ async function handleSearch() {
   clearConsole();
   showError('Loading...');
 
-  // .then() / .catch() — promise chaining style
   fetchWeather(city)
     .then(data => {
       showWeather(data);
@@ -213,13 +192,12 @@ async function handleSearch() {
     });
 }
 
-// ─── EVENT LISTENERS ──────────────────────────────────────────────────────────
-// Allow pressing Enter to trigger search
+
 document.getElementById('cityInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') handleSearch();
 });
 
-// ─── ON PAGE LOAD ─────────────────────────────────────────────────────────────
+
 window.onload = () => {
-  renderHistory();   // Restore search history from Local Storage
+  renderHistory();   
 };
